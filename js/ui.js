@@ -18,6 +18,27 @@
   function biz() { return M.BUSINESSES[G.bizId]; }
   function loc() { return M.LOCATIONS[G.locId]; }
   function render(html) { app.innerHTML = html; window.scrollTo(0, 0); }
+  var SND = window.Sound || { play: function () { }, setTheme: function () { }, set: function () { }, get: function () { return {}; }, supported: false };
+  function sfx(n) { SND.play(n); }
+  function soundCtl() {
+    var el = document.getElementById('sound-ctl');
+    if (!SND.supported) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'sound-ctl'; document.body.appendChild(el); }
+    var c = SND.get();
+    el.innerHTML = '<button data-act="snd-music" class="' + (c.music ? 'on' : '') + '" aria-label="เปิด/ปิดเพลง" title="เพลง">' + (c.music ? '🎵' : '<s>🎵</s>') + '</button>' +
+      '<button data-act="snd-sfx" class="' + (c.sfx ? 'on' : '') + '" aria-label="เปิด/ปิดเสียงเอฟเฟกต์" title="เสียงเอฟเฟกต์">' + (c.sfx ? '🔊' : '🔇') + '</button>';
+  }
+  function soundSettings() {
+    var c = SND.get();
+    modal('🎵 ตั้งค่าเสียง',
+      '<label class="slider">ความดังเพลง <b id="mv">' + Math.round(c.musicVol * 100) + '%</b><input type="range" id="f-mv" min="0" max="1" step="0.05" value="' + c.musicVol + '"></label>' +
+      '<label class="slider">ความดังเสียงเอฟเฟกต์ <b id="sv">' + Math.round(c.sfxVol * 100) + '%</b><input type="range" id="f-sv" min="0" max="1" step="0.05" value="' + c.sfxVol + '"></label>' +
+      '<p class="muted">เพลงแต่งใหม่ด้วยโค้ด ใช้บันไดเสียงแบบเพลงไทย เสียงระนาด พิณ ฉิ่ง กลอง · เพลงจะเริ่มหลังแตะหน้าจอครั้งแรก</p>');
+    var mv = document.getElementById('f-mv'), sv = document.getElementById('f-sv');
+    mv.addEventListener('input', function () { SND.set('musicVol', +mv.value); SND.set('music', +mv.value > 0); document.getElementById('mv').textContent = Math.round(mv.value * 100) + '%'; soundCtl(); });
+    sv.addEventListener('input', function () { SND.set('sfxVol', +sv.value); SND.set('sfx', +sv.value > 0); document.getElementById('sv').textContent = Math.round(sv.value * 100) + '%'; soundCtl(); });
+    sv.addEventListener('change', function () { sfx('coin'); });
+  }
   function mentor(text, expr) {
     return '<div class="mentor">' + charSVG({ kind: 'grandma', expr: expr || 'smile', size: 74, full: false }) +
       '<div class="bubble"><b>ยายบุญมา</b><br>' + text + '</div></div>';
@@ -25,6 +46,7 @@
 
   // ---------- หน้าแรก ----------
   function titleScreen() {
+    SND.setTheme('title'); soundCtl();
     var saved = load();
     var cont = saved && saved.G && !saved.G.finished;
     render(
@@ -35,12 +57,14 @@
       (cont ? '<button class="btn primary big" data-act="continue">▶ เล่นต่อ (วันที่ ' + saved.G.day + ')</button>' : '') +
       '<button class="btn ' + (cont ? '' : 'primary') + ' big" data-act="newgame">🏪 เริ่มเกมใหม่</button>' +
       '<div class="row2"><button class="btn" data-act="howto">📖 วิธีเล่น</button><button class="btn" data-act="library">💡 คลังความรู้</button></div>' +
+      '<button class="btn link" data-act="sound">🎵 ตั้งค่าเสียง</button>' +
       '<div class="foot">' + esc(CFG.SCHOOL_NAME || '') + ' · คณิตศาสตร์ ม.1</div>' +
       '</div>');
   }
 
   // ---------- ตั้งค่าร้าน ----------
   function setupScreen() {
+    SND.setTheme('title');
     var S = UI.setup, html = '<div class="screen setup"><div class="steps">';
     for (var i = 1; i <= 4; i++) html += '<span class="' + (i === S.step ? 'on' : i < S.step ? 'done' : '') + '">' + i + '</span>';
     html += '</div>';
@@ -129,7 +153,7 @@
   // ---------- ตอนเช้า ----------
   function morningScreen() {
     var t = M.prepareDay(G);
-    save();
+    save(); SND.setTheme('morning');
     var b = biz();
     if (!UI.draft || UI.draft.day !== G.day) {
       var prev = G.log.length ? G.log[G.log.length - 1] : null;
@@ -189,6 +213,7 @@
 
   // ---------- ขายของ (แอนิเมชัน) ----------
   function sellScreen(R) {
+    SND.setTheme('sell'); sfx('bell');
     var b = biz();
     var kinds = ['cust1', 'cust2', 'cust3', 'cust4', 'cust5', 'cust6'];
     var custs = '';
@@ -205,13 +230,14 @@
     var el = document.getElementById('tick'), t0 = performance.now(), dur = 2200;
     (function step(now) {
       var k = Math.min(1, (now - t0) / dur);
-      if (el && document.body.contains(el)) { el.textContent = Math.round(R.sold * k); if (k < 1) requestAnimationFrame(step); }
+      if (el && document.body.contains(el)) { var v = Math.round(R.sold * k); if (v > +el.textContent) sfx('coin'); el.textContent = v; if (k < 1) requestAnimationFrame(step); else if (R.sold) sfx('cash'); }
     })(t0);
   }
 
   // ---------- ตอนเย็น ----------
   function eveningScreen() {
     var P = UI.persist, R = P.report, b = biz();
+    SND.setTheme('evening');
     var expr = R.dayProfit > 0 ? 'happy' : R.dayProfit > -200 ? 'worried' : 'sad';
     var html = '<div class="screen evening">' + topbar() +
       '<div class="result ' + (R.dayProfit >= 0 ? 'good' : 'bad') + '">' + charSVG({ kind: G.player.avatar, expr: expr, size: 84, full: false }) +
@@ -261,6 +287,7 @@
     var P = UI.persist, q = P.questions[P.qIndex], el = document.getElementById('ans');
     if (!el || !el.value.trim()) { if (el) el.focus(); return; }
     var ok = M.recordAnswer(G, q, el.value);
+    sfx(ok ? 'correct' : 'wrong');
     P.answered[q.id] = { ok: ok, input: el.value };
     save(); eveningScreen();
     var fb = app.querySelector('.feedback'); if (fb) fb.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -269,6 +296,7 @@
   // ---------- สิ้นเดือน ----------
   function billScreen() {
     var me = G.monthEnd, b = biz();
+    SND.setTheme('evening'); sfx('bills');
     render('<div class="screen bills">' + topbar() + '<h2>📬 บิลสิ้นเดือนมาแล้ว!</h2>' +
       mentor('ค่าไฟ/แก๊สที่ใช้ทุกวัน <b>ไม่ได้จ่ายทันที</b> แต่สะสมมาเป็นบิลก้อนเดียวตอนสิ้นเดือน นี่แหละ <b>ค่าใช้จ่ายแฝง</b> ที่ทำให้หลายร้านเจ๊ง', 'wow') +
       '<div class="panel"><div class="line"><span>เงินสดก่อนจ่ายบิล</span><b>' + money(me.cashBefore) + '</b></div>' +
@@ -298,7 +326,8 @@
   function finalScreen() {
     var s = M.summary(G), tr = M.taxReport(G), it = tr.incomeTax, b = biz();
     var P = UI.persist;
-    if (!P.final) { P.final = { questions: finalQuestions(), answered: {} }; save(); }
+    SND.setTheme('final');
+    if (!P.final) { P.final = { questions: finalQuestions(), answered: {} }; save(); sfx('fanfare'); }
     var F = P.final;
     var html = '<div class="screen final"><h2>🏆 สรุปผลประกอบการ 30 วัน</h2>' +
       '<div class="result ' + (s.netProfit >= 0 ? 'good' : 'bad') + '">' + charSVG({ kind: G.player.avatar, expr: s.netProfit >= 0 ? 'happy' : 'sad', size: 84, full: false }) +
@@ -368,7 +397,7 @@
     };
     if (st) st.textContent = 'กำลังส่ง...';
     fetch(CFG.SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
-      .then(function () { UI.persist.sent = true; save(); finalScreen(); })
+      .then(function () { UI.persist.sent = true; save(); sfx('badge'); finalScreen(); })
       .catch(function () { if (st) st.textContent = '❌ ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่ หรือแคปหน้าจอส่งครู'; });
   }
 
@@ -408,7 +437,7 @@
   }
   function menu() {
     modal('☰ เมนู', '<button class="btn" data-act="library">💡 คลังความรู้</button><button class="btn" data-act="howto">📖 วิธีเล่น</button>' +
-      '<button class="btn" data-act="home">🏠 กลับหน้าแรก (เกมยังบันทึกไว้)</button>');
+      '<button class="btn" data-act="sound">🎵 ตั้งค่าเสียง</button><button class="btn" data-act="home">🏠 กลับหน้าแรก (เกมยังบันทึกไว้)</button>');
   }
 
   // ---------- เหตุการณ์คลิก ----------
@@ -417,7 +446,14 @@
     if (!t || t.disabled) return;
     var act = t.dataset.act, v = t.dataset.v;
     var S = UI.setup;
+    var SOUND_OF = { step: 'step', toggle: 'toggle', ads: 'toggle', avatar: 'toggle', biz: 'toggle', loc: 'toggle', start: 'cash',
+      'to-evening': 'whoosh', 'next-day': 'whoosh', 'next-q': 'click', open: null, answer: null, 'final-answer': null, final: 'whoosh', 'snd-sfx': null };
+    var sn = act in SOUND_OF ? SOUND_OF[act] : 'click';
+    if (sn) sfx(sn);
     switch (act) {
+      case 'snd-music': SND.set('music', !SND.get().music); soundCtl(); return;
+      case 'snd-sfx': SND.set('sfx', !SND.get().sfx); soundCtl(); sfx('toggle'); return;
+      case 'sound': closeModals(); soundSettings(); return;
       case 'close-modal': var m = t.closest('.modal'); if (m) m.remove(); return;
       case 'library': closeModals(); library(); return;
       case 'howto': closeModals(); howto(); return;
@@ -463,6 +499,8 @@
         var inp = document.getElementById('ans-' + q.id);
         if (!inp.value.trim()) { inp.focus(); return; }
         F.answered[q.id] = { ok: M.recordAnswer(G, q, inp.value) };
+        sfx(F.answered[q.id].ok ? 'correct' : 'wrong');
+        if (F.questions.every(function (x) { return F.answered[x.id]; })) setTimeout(function () { sfx('badge'); }, 700);
         save(); var y = window.scrollY; finalScreen(); window.scrollTo(0, y); return;
       case 'send': sendScore(); return;
     }

@@ -18,7 +18,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun','TH SarabunPSK',sans-serif;font-size:17px;line-height:1.5}
 body{background:radial-gradient(circle at 10% 0%,#ffe1ea 0,transparent 40%),radial-gradient(circle at 100% 20%,#e3f6ff 0,transparent 35%),var(--bg);min-height:100vh}
-#app{max-width:480px;margin:0 auto;padding:12px 14px 40px}
+#app{max-width:480px;margin:0 auto;padding:12px 14px 84px}
 h2,h3,.logo,.btn.big{font-family:'Mitr','Sarabun',sans-serif}
 h2{font-size:24px;margin:10px 0 12px;text-align:center}
 h3{font-size:18px;margin:0 0 8px}
@@ -170,6 +170,10 @@ input.err{border-color:var(--bad);animation:shake .3s}
 .lib summary span{font-size:24px}
 .lib div{padding:0 14px 14px;font-size:16px}
 .howto li{margin:6px 0}
+#sound-ctl{position:fixed;right:12px;bottom:12px;z-index:15;display:flex;gap:6px}
+#sound-ctl button{width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:20px;box-shadow:0 4px 0 #e8dccd,0 6px 14px rgba(0,0,0,.12);cursor:pointer;opacity:.6}
+#sound-ctl button.on{opacity:1}
+#sound-ctl s{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--bad)}
 @media (min-width:600px){#app{padding-top:24px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -180,6 +184,7 @@ input.err{border-color:var(--bad);animation:shake .3s}
 <script src="js/config.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/characters.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
